@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <iomanip>
+#include <cctype>
 using namespace std;
 
 class phuong_tien {
@@ -49,7 +50,7 @@ class bai_xe {
 private:
     int ma_bai;
     char kich_thuoc;
-    phuong_tien pt1, pt2, pt3;   // sau này dùng mảng
+    phuong_tien pt1, pt2, pt3;   // sau này dùng m?ng
     bool co1, co2, co3;
 
 public:
@@ -60,7 +61,7 @@ public:
     bool them(phuong_tien v);
     bool xoa(int ma_xe);
     bool chua(int ma_xe) const;
-    void hien_thi() const;
+    void hien_thi(string loai = "") const;
     bool co_loai(string loai, int& dem, double& tong) const;
 };
 
@@ -106,14 +107,14 @@ bool bai_xe::chua(int ma_xe) const {
     return false;
 }
 
-void bai_xe::hien_thi() const {
+void bai_xe::hien_thi(string loai) const {
     int cap = (kich_thuoc == 'S') ? 1 : (kich_thuoc == 'M') ? 2 : 3;
     int so_xe = co1 + co2 + co3;
     cout << "Bai " << ma_bai << " [" << kich_thuoc << "] "
          << so_xe << "/" << cap << " xe\n";
-    if (co1) pt1.hien_thi();
-    if (co2) pt2.hien_thi();
-    if (co3) pt3.hien_thi();
+    if (co1 && (loai == "" || pt1.lay_loai_xe() == loai)) pt1.hien_thi();
+    if (co2 && (loai == "" || pt2.lay_loai_xe() == loai)) pt2.hien_thi();
+    if (co3 && (loai == "" || pt3.lay_loai_xe() == loai)) pt3.hien_thi();
 }
 
 bool bai_xe::co_loai(string loai, int& dem, double& tong) const {
@@ -151,12 +152,20 @@ void SystemInterface::runMenu() {
         cout << "9. Thoat\n";
         cout << "Chon: ";
         cin >> chon;
-//các e chuyển sang lệnh switch cho thầy
+        if (cin.eof()) return;
+        if (!cin) { cin.clear(); cin.ignore(1000, '\n'); chon = 0; }
+//các e chuy?n sang l?nh switch cho th?y
 switch (chon) {
     case 1: {
-        int ma; char kt;
+        int ma = 0; char kt = ' ';
         cout << "Ma bai: "; cin >> ma;
         cout << "Kich thuoc (S/M/L): "; cin >> kt;
+        kt = toupper(kt);
+        if ((co1 && co2 && co3) || (kt != 'S' && kt != 'M' && kt != 'L')
+            || (co1 && bai1.lay_ma() == ma) || (co2 && bai2.lay_ma() == ma) || (co3 && bai3.lay_ma() == ma)) {
+            cout << "Khong tao duoc bai (da du 3, trung ma hoac sai kich thuoc)\n";
+            break;
+        }
         if (!co1)      { bai1 = bai_xe(ma, kt); co1 = true; }
         else if (!co2) { bai2 = bai_xe(ma, kt); co2 = true; }
         else           { bai3 = bai_xe(ma, kt); co3 = true; }
@@ -164,11 +173,19 @@ switch (chon) {
         break;
     }
     case 2: {
-        int ma, gio, tg; string loai;
+        int ma = 0, gio = -1, tg = 0; string loai;
         cout << "Ma xe: "; cin >> ma;
         cout << "Loai (Car/Motorcycle/Bicycle): "; cin >> loai;
         cout << "Gio vao (0-23): "; cin >> gio;
         cout << "Thoi luong (1-23): "; cin >> tg;
+        for (char& c : loai) c = tolower(c);
+        if (!loai.empty()) loai[0] = toupper(loai[0]);
+        if ((loai != "Car" && loai != "Motorcycle" && loai != "Bicycle")
+            || gio < 0 || gio > 23 || tg < 1 || tg > 23
+            || (co1 && bai1.chua(ma)) || (co2 && bai2.chua(ma)) || (co3 && bai3.chua(ma))) {
+            cout << "Du lieu sai hoac trung ma xe\n";
+            break;
+        }
         phuong_tien v(ma, loai, gio, tg);
         bool ok = false;
         if (co1 && !ok) ok = bai1.them(v);
@@ -179,7 +196,7 @@ switch (chon) {
         break;
     }
     case 3: {
-        int ma;
+        int ma = 0;
         cout << "Ma bai can xoa: "; cin >> ma;
         if (co1 && bai1.lay_ma() == ma) {
             if (co2) { bai1 = bai2; if (co3) { bai2 = bai3; co3 = false; } else co2 = false; }
@@ -194,10 +211,11 @@ switch (chon) {
             co3 = false;
             cout << "Da xoa bai " << ma << "\n";
         }
+        else cout << "Khong tim thay bai\n";
         break;
     }
     case 4: {
-        int ma;
+        int ma = 0;
         cout << "Ma xe can lay ra: "; cin >> ma;
         bool ok = false;
         if (co1 && !ok) ok = bai1.xoa(ma);
@@ -212,39 +230,43 @@ switch (chon) {
         if (co3) bai3.hien_thi();
         break;
     case 6: {
-        int ma;
+        int ma = 0;
         cout << "Ma bai: "; cin >> ma;
         if (co1 && bai1.lay_ma() == ma) bai1.hien_thi();
         else if (co2 && bai2.lay_ma() == ma) bai2.hien_thi();
         else if (co3 && bai3.lay_ma() == ma) bai3.hien_thi();
+        else cout << "Khong tim thay bai\n";
         break;
     }
     case 7: {
         string loai;
         cout << "Loai xe: "; cin >> loai;
+        for (char& c : loai) c = tolower(c);
+        if (!loai.empty()) loai[0] = toupper(loai[0]);
         int dem; double tong;
-        if (co1 && bai1.co_loai(loai, dem, tong)) bai1.hien_thi();
-        if (co2 && bai2.co_loai(loai, dem, tong)) bai2.hien_thi();
-        if (co3 && bai3.co_loai(loai, dem, tong)) bai3.hien_thi();
+        if (co1 && bai1.co_loai(loai, dem, tong)) bai1.hien_thi(loai);
+        if (co2 && bai2.co_loai(loai, dem, tong)) bai2.hien_thi(loai);
+        if (co3 && bai3.co_loai(loai, dem, tong)) bai3.hien_thi(loai);
         break;
     }
     case 8: {
-        string loai_arr[3] = {"Car", "Motorcycle", "Bicycle"};
         for (int t = 0; t < 3; ++t) {
+            string loai = (t == 0) ? "Car" : (t == 1) ? "Motorcycle" : "Bicycle";
             int dem = 0; double tong = 0;
             int d; double s;
-            if (co1) { bai1.co_loai(loai_arr[t], d, s); dem += d; tong += s; }
-            if (co2) { bai2.co_loai(loai_arr[t], d, s); dem += d; tong += s; }
-            if (co3) { bai3.co_loai(loai_arr[t], d, s); dem += d; tong += s; }
-            cout << loai_arr[t] << ": ";
+            if (co1) { bai1.co_loai(loai, d, s); dem += d; tong += s; }
+            if (co2) { bai2.co_loai(loai, d, s); dem += d; tong += s; }
+            if (co3) { bai3.co_loai(loai, d, s); dem += d; tong += s; }
+            cout << loai << ": ";
             if (dem == 0) cout << "khong co xe\n";
             else cout << dem << " xe | TB: $" << fixed << setprecision(2) << tong / dem << "\n";
         }
         break;
     }
     case 9:
-        break;
+        return;
     default:
+        cout << "Chon sai\n";
         break;
 }
     }
